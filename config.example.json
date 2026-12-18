@@ -1,0 +1,57 @@
+{
+  "_comment": "Copy to $JUNIOR_HOME/config.json (install.sh does this). config.json is gitignored: personal values go there, never in code. Empty strings mean 'use the default'.",
+  "owner": {"name": "Alex"},
+  "device_label": "My Mac",
+  "brand": {"name": "Junior", "short": "Jr"},
+  "agent": {"id": "junior"},
+  "openclaw": {"home": "~/.openclaw", "bin": "openclaw"},
+  "model": {
+    "verify": "qwen4:35b-a3b",
+    "display_name": "Qwen4 35B-A3B (local, via Ollama)",
+    "context_max": 262144,
+    "ollama_url": "http://127.0.0.1:11434"
+  },
+  "server": {"port": 18791, "bind": "127.0.0.1", "allowed_hosts": []},
+  "paths": {
+    "state_dir": "~/.junior",
+    "workspace": "~/.junior/workspace",
+    "app_db": "",
+    "token_file": "",
+    "pause_file": "",
+    "takeover_file": "",
+    "guard_log": "",
+    "vapid_dir": "",
+    "escalations_log": "",
+    "deadlines": "",
+    "alerts": ""
+  },
+  "escalation": {"reviewer": ""},
+  "channels": [
+    {"id": "everything", "name": "Everything", "sub": "Your main channel", "context": "Channel: Everything (main chat)."},
+    {"id": "home", "name": "Home", "sub": "House, bills, errands", "context": "Channel: Home. Household admin. Read memory/home.md first if it exists."}
+  ],
+  "services": {"Local model": 11434, "Agent gateway": 18789},
+  "chrome": {"path": ""},
+  "rclone": {"path": ""},
+  "push": {"vapid_subject": "mailto:junior@localhost.invalid"},
+  "addons": {
+    "voice": {"path": ""},
+    "image": {"cmd": ""},
+    "video": {"cmd": ""}
+  },
+  "make": {"file_globs": ["memory/*brief*.md"]},
+  "brief": {"sections": []},
+  "timezone": "",
+  "plugins": {"allow_registry_installs": false},
+  "guard": {
+    "agent_id": "junior",
+    "ignore_agents": [],
+    "exec_allow": ["brief", "jr-ask", "jr-suggest", "jr-office", "jr-drive"],
+    "tools_allow": ["read", "ls", "glob", "grep", "find", "write", "edit", "apply_patch", "exec", "memory_search", "memory_get", "tool_search", "update_plan", "session_status", "browser", "dispatch_action", "web_search"],
+    "mcp_allow": [],
+    "read_allow_extra": ["~/.openclaw/skills"],
+    "write_block_extra": [],
+    "exec_params_allow": ["command", "workdir", "cwd", "timeout"],
+    "max_blocks": 8
+  }
+}

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presentation</title>
+<!-- jr-engine -->
+<script type="application/json" id="jr-data">
+{
+  "title": "Spokes & Co.",
+  "theme": "midnight",
+  "slides": [
+    {"layout": "title", "kicker": "Seed pitch · 2027", "title": "Spokes & Co.", "subtitle": "48-hour bike repair for city commuters"},
+    {"layout": "bullets", "title": "The problem", "bullets": ["Spring wait for a tune-up: **5 to 9 days**", "Commuters lose their only ride to work", "Shops prioritise sales over repairs"]},
+    {"layout": "big-number", "number": "62%", "label": "of shop revenue comes from repairs", "context": "Repairs, not bike sales, keep the lights on."},
+    {"layout": "two-col", "title": "How we win", "left": {"heading": "Them", "bullets": ["Walk-in queue", "Week-long waits", "Upsell new bikes"]}, "right": {"heading": "Us", "bullets": ["Book in 30 seconds", "Done in 48 hours or free", "Pickup and drop-off"]}},
+    {"layout": "stats", "title": "Traction", "stats": [{"value": "410", "label": "waitlist signups"}, {"value": "4.9", "label": "pilot rating"}, {"value": "$85", "label": "average ticket"}]},
+    {"layout": "quote", "quote": "They fixed my wheel before my Monday commute. I will never go anywhere else.", "by": "Pilot customer"}
+  ]
+}
+</script>
+<style>
+:root{--W:1280px;--H:720px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#15122f;color:#eee;font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.app{height:100%;display:flex;flex-direction:column}
+.stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:14px 12px 6px;touch-action:pan-y}
+.stage{position:relative;width:var(--W);height:var(--H);transform-origin:center center;flex:none;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+.slide{position:absolute;inset:0;width:var(--W);height:var(--H);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1);transform:translateX(24px)}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.slide.prev{transform:translateX(-24px)}
+/* themes */
+.t-midnight{--bg:#121216;--bg2:#1c1a22;--fg:#f4f1ec;--mut:#a59f97;--acc:#e07a52;--acc2:#f2b48f;--line:rgba(255,255,255,.12)}
+.t-paper{--bg:#f7f3ec;--bg2:#efe8dc;--fg:#1d1b18;--mut:#6b655c;--acc:#c4623f;--acc2:#8c3f22;--line:rgba(0,0,0,.12)}
+.t-ocean{--bg:#0b1a2b;--bg2:#10263d;--fg:#eef5ff;--mut:#95aac4;--acc:#4fb3ff;--acc2:#9fd6ff;--line:rgba(255,255,255,.14)}
+.t-forest{--bg:#0f1a14;--bg2:#15261c;--fg:#eef6ef;--mut:#9db3a3;--acc:#5ccf8a;--acc2:#a9e8c1;--line:rgba(255,255,255,.12)}
+.t-sunset{--bg:#1d0f14;--bg2:#2c1620;--fg:#fff2ec;--mut:#c9a59f;--acc:#ff8a5c;--acc2:#ffc46b;--line:rgba(255,255,255,.14)}
+.slide{background:radial-gradient(120% 90% at 100% 0%,var(--bg2) 0,transparent 60%),var(--bg);color:var(--fg);padding:84px 96px}
+.slide .num{position:absolute;right:48px;bottom:34px;font-size:18px;color:var(--mut);font-variant-numeric:tabular-nums}
+.slide .brand{position:absolute;left:96px;bottom:34px;font-size:18px;color:var(--mut);letter-spacing:.02em}
+.slide b,.slide strong{color:var(--acc2);font-weight:650}
+.kicker{font-size:22px;letter-spacing:.16em;text-transform:uppercase;color:var(--acc);font-weight:600;margin-bottom:28px}
+h1.st{font-size:68px;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+h2.st{font-size:52px;line-height:1.1;font-weight:680;letter-spacing:-.015em;margin-bottom:44px}
+h2.st::after{content:"";display:block;width:72px;height:6px;border-radius:3px;background:var(--acc);margin-top:26px}
+.L-title{display:flex;flex-direction:column;justify-content:center}
+.L-title h1.st{font-size:104px;max-width:1000px}
+.L-title .sub{font-size:36px;color:var(--mut);margin-top:30px;max-width:900px;line-height:1.3}
+.L-title::before{content:"";position:absolute;right:-120px;top:-120px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,var(--acc) 0,transparent 70%);opacity:.28}
+.L-section{display:flex;flex-direction:column;justify-content:center;background:var(--acc);color:#fff}
+.L-section h1.st{font-size:92px}.L-section .sub{font-size:32px;opacity:.85;margin-top:22px}
+ul.bl{list-style:none;padding:0;font-size:38px;line-height:1.3}
+ul.bl li{position:relative;padding-left:52px;margin:0 0 26px}
+ul.bl li::before{content:"";position:absolute;left:4px;top:.5em;width:16px;height:16px;border-radius:5px;background:var(--acc);transform:translateY(-50%) rotate(45deg)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.col{background:rgba(127,127,127,.08);border:1px solid var(--line);border-radius:28px;padding:38px 40px}
+.col h3{font-size:30px;color:var(--acc);margin-bottom:22px;font-weight:650}
+.col ul.bl{font-size:30px}.col ul.bl li{margin-bottom:16px;padding-left:40px}.col ul.bl li::before{width:12px;height:12px}
+.col p{font-size:28px;line-height:1.4;color:var(--fg)}
+.L-quote{display:flex;flex-direction:column;justify-content:center}
+.L-quote .q{font-size:58px;line-height:1.22;font-weight:500;letter-spacing:-.01em;max-width:1050px;position:relative}
+.L-quote .q::before{content:"\201C";position:absolute;left:-60px;top:-50px;font-size:200px;color:var(--acc);opacity:.6;font-family:Georgia,serif;line-height:1}
+.L-quote .by{font-size:28px;color:var(--mut);margin-top:40px}
+.L-quote .by::before{content:"";display:inline-block;width:40px;height:3px;background:var(--acc);vertical-align:middle;margin-right:16px}
+.L-big{display:flex;flex-direction:column;justify-content:center}
+.L-big .big{font-size:240px;line-height:.95;font-weight:750;letter-spacing:-.04em;background:linear-gradient(120deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.L-big .lbl{font-size:46px;font-weight:600;margin-top:18px;max-width:1000px}
+.L-big .ctx{font-size:30px;color:var(--mut);margin-top:18px;max-width:950px}
+.stats{display:grid;gap:28px}
+.stat{border:1px solid var(--line);border-radius:28px;padding:40px 34px;background:rgba(127,127,127,.07)}
+.stat .v{font-size:96px;font-weight:750;letter-spacing:-.03em;color:var(--acc);line-height:1}
+.stat .l{font-size:28px;color:var(--mut);margin-top:16px;line-height:1.3}
+.svgbox{height:420px;display:flex;align-items:center;justify-content:center}
+.svgbox svg{max-width:100%;max-height:100%;width:auto;height:100%}
+.cap{font-size:24px;color:var(--mut);margin-top:16px;text-align:center}
+/* chrome */
+.bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px}
+.btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#eee;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.dots{display:flex;gap:6px;align-items:center;margin:0 6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.25);transition:.25s;cursor:pointer}
+.dots i.on{width:22px;background:#ffc46b}
+.count{font:13px -apple-system,sans-serif;color:#9a948c;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.film{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;scrollbar-width:none}
+.film::-webkit-scrollbar{display:none}
+.ft{flex:none;width:112px;height:63px;border-radius:8px;overflow:hidden;position:relative;outline:2px solid transparent;outline-offset:2px;cursor:pointer;opacity:.6;transition:.2s}
+.ft.on{outline-color:#ffc46b;opacity:1}
+.ft .slide{transform:scale(.0875)!important;transform-origin:0 0;opacity:1;visibility:visible;transition:none;pointer-events:none}
+.notes{font:14px/1.45 -apple-system,sans-serif;color:#a59f97;padding:0 18px 12px;max-height:70px;overflow:auto}
+.notes:empty{display:none}
+.thumb .bar,.thumb .film,.thumb .notes{display:none}.thumb .stagewrap{padding:0}.thumb .stage{border-radius:0;box-shadow:none}
+.fs .film,.fs .notes{display:none}.fs .stage{border-radius:0}
+@media (min-aspect-ratio:3/2){.film,.notes{display:none}}
+.list{display:none;flex:1;overflow-y:auto;padding:14px 14px 28px;-webkit-overflow-scrolling:touch}
+.scroll .list{display:block}.scroll .stagewrap,.scroll .bar,.scroll .film,.scroll .notes{display:none}
+.lhd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;font:13px -apple-system,sans-serif;color:#a9a3d4}
+.lhd button{height:34px;padding:0 14px 0 10px;border-radius:17px;border:1px solid rgba(169,163,212,.35);background:#2e2870;color:#eeebff;font:600 14px -apple-system,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer}
+.lhd button svg{width:14px;height:14px;fill:#ffc46b}
+.ls{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:6px;box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07);cursor:pointer}
+.ls .slide{transform-origin:0 0;opacity:1;visibility:visible;transition:none}
+.lmeta{display:flex;gap:10px;margin:0 2px 18px;font:12.5px/1.4 -apple-system,sans-serif;color:#8a847c}.lmeta b{color:#cfc9c1;font-weight:600;flex:none}
+.back{display:none}.present .back{display:flex}
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  .bar,.film,.notes{display:none!important}
+  .stagewrap{display:block;padding:0}.stage{transform:none!important;width:auto;height:auto;border-radius:0;box-shadow:none;overflow:visible}
+  .stage .slide{position:relative;opacity:1;visibility:visible;transform:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:1280px 720px;margin:0}
+}
+</style></head>
+<body>
+<div class="app" id="app">
+  <div class="stagewrap" id="wrap"><div class="stage" id="stage"></div></div>
+  <div class="bar"><button class="btn" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="dots" id="dots"></div><span class="count" id="count"></span><button class="btn" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn back" id="backb" aria-label="Back to all slides"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button class="btn" id="fsb" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div class="notes" id="notes"></div>
+  <div class="film" id="film"></div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+(function(){
+var D={};try{D=JSON.parse(document.getElementById('jr-data').textContent)}catch(e){D={slides:[{layout:'title',title:'Could not read slides',subtitle:String(e)}]}}
+var S=Array.isArray(D)?D:(D.slides||[]);if(!S.length)S=[{layout:'title',title:D.title||'Untitled'}];
+var THEMES=['midnight','paper','ocean','forest','sunset'];var theme=THEMES.indexOf(D.theme)>=0?D.theme:'midnight';
+var THUMB=/[?&]thumb=1/.test(location.search);if(THUMB)document.documentElement.classList.add('thumb');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function rich(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>')}
+function list(a){a=Array.isArray(a)?a:(a?[a]:[]);return a.length?'<ul class="bl">'+a.map(function(b){return '<li>'+rich(typeof b=='object'?(b.text||b.title||''):b)+'</li>'}).join('')+'</ul>':''}
+function col(c){if(!c)return '';if(typeof c=='string')return '<div class="col"><p>'+rich(c)+'</p></div>';return '<div class="col">'+(c.heading||c.title?'<h3>'+rich(c.heading||c.title)+'</h3>':'')+list(c.bullets||c.items)+(c.text?'<p>'+rich(c.text)+'</p>':'')+'</div>'}
+function slideHTML(s,i){
+  var L=s.layout||(s.bullets?'bullets':(s.quote?'quote':(s.number?'big-number':'title'))),h='';
+  if(L=='title')h=(s.kicker?'<div class="kicker">'+rich(s.kicker)+'</div>':'')+'<h1 class="st">'+rich(s.title||D.title||'')+'</h1>'+(s.subtitle?'<div class="sub">'+rich(s.subtitle)+'</div>':'');
+  else if(L=='section')h='<h1 class="st">'+rich(s.title)+'</h1>'+(s.subtitle?'<div class="sub">'+rich(s.subtitle)+'</div>':'');
+  else if(L=='bullets')h='<h2 class="st">'+rich(s.title)+'</h2>'+list(s.bullets)+(s.text?'<p style="font-size:30px;color:var(--mut)">'+rich(s.text)+'</p>':'');
+  else if(L=='two-col')h='<h2 class="st">'+rich(s.title)+'</h2><div class="cols">'+col(s.left)+col(s.right)+'</div>';
+  else if(L=='quote')h='<div class="q">'+rich(s.quote||s.title)+'</div>'+(s.by?'<div class="by">'+rich(s.by)+'</div>':'');
+  else if(L=='big-number')h=(s.title?'<div class="kicker">'+rich(s.title)+'</div>':'')+'<div class="big">'+esc(s.number)+'</div><div class="lbl">'+rich(s.label||'')+'</div>'+(s.context?'<div class="ctx">'+rich(s.context)+'</div>':'');
+  else if(L=='stats'){var st=s.stats||[];h='<h2 class="st">'+rich(s.title)+'</h2><div class="stats" style="grid-template-columns:repeat('+Math.min(4,Math.max(1,st.length))+',1fr)">'+st.map(function(x){return '<div class="stat"><div class="v">'+esc(x.value)+'</div><div class="l">'+rich(x.label)+'</div></div>'}).join('')+'</div>'}
+  else if(L=='image-svg')h=(s.title?'<h2 class="st" style="margin-bottom:24px">'+rich(s.title)+'</h2>':'')+'<div class="svgbox">'+(/^\s*<svg[\s>]/i.test(s.svg||'')?s.svg:'')+'</div>'+(s.caption?'<div class="cap">'+rich(s.caption)+'</div>':'');
+  else h='<h2 class="st">'+rich(s.title||'')+'</h2>'+list(s.bullets)+(s.text?'<p style="font-size:32px">'+rich(s.text)+'</p>':'');
+  var cls={'big-number':'big','two-col':'two'}[L]||L;
+  return '<section class="slide t-'+theme+' L-'+cls+'" data-i="'+i+'">'+h+(i>0&&L!='section'?'<div class="brand">'+esc(D.title||'')+'</div><div class="num">'+(i+1)+' / '+S.length+'</div>':'')+'</section>';
+}
+var stage=document.getElementById('stage'),film=document.getElementById('film'),dots=document.getElementById('dots');
+stage.innerHTML=S.map(slideHTML).join('');
+var slides=[].slice.call(stage.children);
+// shrink text that overflows the slide
+slides.forEach(function(sl){sl.style.visibility='visible';var f=1,guard=0;while(sl.scrollHeight>sl.clientHeight+2&&f>.55&&guard++<12){f-=.06;[].forEach.call(sl.querySelectorAll('h1,h2,ul,.q,.big,.lbl,.ctx,.sub,.col,.stat .v'),function(e){e.style.zoom=f})}sl.style.visibility=''});
+film.innerHTML=slides.map(function(sl,i){return '<div class="ft" data-i="'+i+'">'+sl.outerHTML.replace(/ on"/,'"')+'</div>'}).join('');
+dots.innerHTML=S.length<=12?S.map(function(_,i){return '<i data-i="'+i+'"></i>'}).join(''):'';
+var cur=0;
+function go(i){i=Math.max(0,Math.min(S.length-1,i));slides.forEach(function(s,k){s.classList.toggle('on',k==i);s.classList.toggle('prev',k<i)});cur=i;
+  [].forEach.call(dots.children,function(d,k){d.classList.toggle('on',k==i)});[].forEach.call(film.children,function(d,k){d.classList.toggle('on',k==i)});
+  var ft=film.children[i];if(ft&&ft.scrollIntoView&&!THUMB)film.scrollTo({left:ft.offsetLeft-film.clientWidth/2+56,behavior:'smooth'});
+  document.getElementById('count').textContent=(i+1)+' / '+S.length;document.getElementById('notes').textContent=S[i].notes||'';fit()}
+function fit(){var w=document.getElementById('wrap');var cs=getComputedStyle(w);var aw=w.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=w.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);var k=Math.min(aw/1280,ah/720);stage.style.transform='scale('+k+')';stage.style.margin=((720*k-720)/2)+'px '+((1280*k-1280)/2)+'px'}
+window.addEventListener('resize',fit);
+document.getElementById('prev').onclick=function(){go(cur-1)};document.getElementById('next').onclick=function(){go(cur+1)};
+dots.onclick=function(e){if(e.target.dataset.i)go(+e.target.dataset.i)};
+film.onclick=function(e){var t=e.target.closest('.ft');if(t)go(+t.dataset.i)};
+document.addEventListener('keydown',function(e){if(e.key=='ArrowRight'||e.key==' '||e.key=='PageDown')go(cur+1);if(e.key=='ArrowLeft'||e.key=='PageUp')go(cur-1);if(e.key=='Home')go(0);if(e.key=='End')go(S.length-1)});
+var w=document.getElementById('wrap'),x0=null,y0=0;
+w.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+w.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));x0=null},{passive:true});
+w.addEventListener('click',function(e){if(e.target.closest('.btn'))return;var r=w.getBoundingClientRect();go(cur+((e.clientX-r.left)<r.width/3?-1:1))});
+document.getElementById('fsb').onclick=function(){var a=document.documentElement;if(document.fullscreenElement){document.exitFullscreen()}else if(a.requestFullscreen){a.requestFullscreen().catch(function(){document.documentElement.classList.toggle('fs');fit()})}else{document.documentElement.classList.toggle('fs');fit()}};
+document.addEventListener('fullscreenchange',function(){document.documentElement.classList.toggle('fs',!!document.fullscreenElement);setTimeout(mode,50)});
+document.title=D.title||'Presentation';
+var list=document.getElementById('list'),root=document.documentElement;
+list.innerHTML='<div class="lhd"><span>'+S.length+' slides</span><button id="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Present</button></div>'+slides.map(function(sl,i){return '<div class="ls" data-i="'+i+'">'+sl.outerHTML.replace(/ on"/,'"')+'</div>'+(S[i].notes?'<div class="lmeta"><b>'+(i+1)+'</b><span>'+esc(S[i].notes)+'</span></div>':'<div style="height:14px"></div>')}).join('');
+function fitList(){var w=list.clientWidth-28;[].forEach.call(list.querySelectorAll('.ls .slide'),function(x){x.style.transform='scale('+(w/1280)+')'})}
+var forced=false;
+function mode(){var portrait=innerWidth/innerHeight<0.9&&!THUMB&&!document.fullscreenElement&&!forced;root.classList.toggle('scroll',portrait);root.classList.toggle('present',forced);if(portrait)fitList();else fit()}
+list.onclick=function(e){var t=e.target.closest('.ls');if(t){forced=true;go(+t.dataset.i);mode()}if(e.target.closest('#play')){forced=true;go(0);mode()}};
+document.getElementById('backb').onclick=function(e){e.stopPropagation();forced=false;if(document.fullscreenElement)document.exitFullscreen();mode()};
+window.addEventListener('resize',mode);
+go(0);mode();setTimeout(mode,30);
+})();
+</script>
+</body></html>

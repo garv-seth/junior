@@ -1,0 +1,30 @@
+# secrets and private data: never commit
+config.json
+app-token
+vapid_*
+*.pem
+app.db*
+*.db
+*.sqlite*
+.env*
+guard.log
+*.log
+PAUSE
+TAKEOVER
+# runtime state and workspace
+workspace/
+state/
+logs/
+.tts-cache/
+evals/results/
+# environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+# local backups
+*.pre-*
+*.bak*
+*.orig
+.DS_Store

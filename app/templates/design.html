@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design</title>
+<!-- jr-engine -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#1a1a1c;font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0) 0 0/18px 18px,#1a1a1c}
+.stage{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px 14px 40px}
+.frame{position:relative;flex:none}
+.frame .lbl{position:absolute;left:0;top:-18px;font:500 11px -apple-system,sans-serif;color:#8d8a86;letter-spacing:.02em;white-space:nowrap}
+/* artboard: Jr sets width/height inline or with data-size */
+.art{position:relative;overflow:hidden;transform-origin:0 0;background:#fff;color:#111;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.art[data-size=poster]{width:1080px;height:1350px}.art[data-size=square]{width:1080px;height:1080px}.art[data-size=story]{width:1080px;height:1920px}
+.art[data-size=phone]{width:390px;height:844px;border-radius:48px}.art[data-size=a4]{width:794px;height:1123px}.art[data-size=slide]{width:1280px;height:720px}.art[data-size=card]{width:1050px;height:600px}.art[data-size=banner]{width:1500px;height:500px}
+.abs{position:absolute}
+/* helpers Jr may use */
+.display{font-weight:800;letter-spacing:-.035em;line-height:.92}
+.eyebrow{font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:14px 26px;font-weight:650}
+.thumb .stage{padding:0;gap:0}.thumb .frame .lbl{display:none}.thumb body{background:#1a1a1c}
+@media print{body{background:#fff}.stage{padding:0}.frame .lbl{display:none}.art{box-shadow:none;transform:none!important}.frame{width:auto!important;height:auto!important;break-after:page}}
+</style></head>
+<body><div class="stage">
+<main id="jr-content">
+<!-- jr-content:start -->
+<section class="art" data-size="poster" data-name="Opening poster" style="background:#f3ead9;color:#1b1712">
+  <div class="abs" style="left:-180px;top:-160px;width:820px;height:820px;border-radius:50%;background:#e2552e"></div>
+  <div class="abs" style="right:-120px;top:420px;width:460px;height:460px;border-radius:50%;background:#1f3d36"></div>
+  <svg class="abs" style="left:150px;top:150px" width="560" height="360" viewBox="0 0 560 360" fill="none" stroke="#f3ead9" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="120" cy="250" r="95"/><circle cx="440" cy="250" r="95"/><path d="M120 250L210 90H360L440 250M210 90L290 250H120M330 50h70M290 250L360 90"/></svg>
+  <div class="abs eyebrow" style="left:90px;top:760px;font-size:30px;color:#e2552e">Grand opening · Sat May 3</div>
+  <div class="abs display" style="left:84px;top:820px;font-size:184px">Spokes<br>&amp; Co.</div>
+  <div class="abs" style="left:90px;top:1180px;font-size:34px;line-height:1.35;max-width:620px;color:#4a4237">48-hour bike repair. Free safety check for the first 100 riders.</div>
+  <div class="abs pill" style="right:80px;bottom:90px;background:#1b1712;color:#f3ead9;font-size:30px">412 Pine St →</div>
+</section>
+<!-- jr-content:end -->
+</main>
+</div>
+<script>
+(function(){
+var THUMB=/[?&]thumb=1/.test(location.search);if(THUMB)document.documentElement.classList.add('thumb');
+var arts=[].slice.call(document.querySelectorAll('#jr-content .art'));
+if(!arts.length){var m=document.getElementById('jr-content');var a=document.createElement('section');a.className='art';a.dataset.size='poster';while(m.firstChild)a.appendChild(m.firstChild);m.appendChild(a);arts=[a]}
+arts.forEach(function(a){var f=document.createElement('div');f.className='frame';a.parentNode.insertBefore(f,a);f.appendChild(a);
+  if(!a.style.width&&!a.dataset.size){a.style.width=(a.dataset.w||1080)+'px';a.style.height=(a.dataset.h||1350)+'px'}
+  if(a.dataset.name&&!THUMB){var l=document.createElement('div');l.className='lbl';f.appendChild(l);a._lbl=l}});
+var main=document.getElementById('jr-content');main.style.display='contents';
+function fit(){var W=document.documentElement.clientWidth-(THUMB?0:28),H=window.innerHeight-(THUMB?0:60);if(W<=0||H<=0)return;arts.forEach(function(a){var w=a.offsetWidth||parseInt(a.style.width)||0,h=a.offsetHeight||parseInt(a.style.height)||0;if(!w||!h)return;if(a._lbl)a._lbl.textContent=a.dataset.name+' · '+w+'×'+h;var k=Math.min(W/w,(arts.length==1||THUMB)?H/h:9,1);a.style.transform='scale('+k+')';a.parentNode.style.width=w*k+'px';a.parentNode.style.height=h*k+'px'})}
+fit();window.addEventListener('resize',fit);window.addEventListener('load',fit);
+/* the app opens this in a frame that may still be off screen or animating in: refit once real sizes exist */
+if(window.ResizeObserver){var ro=new ResizeObserver(function(){fit()});ro.observe(document.documentElement);arts.forEach(function(a){ro.observe(a)})}
+var t=arts[0]&&arts[0].dataset.name;if(t)document.title=t;
+})();
+</script>
+</body></html>

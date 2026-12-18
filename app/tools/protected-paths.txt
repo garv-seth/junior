@@ -1,0 +1,11 @@
+# Paths an automated developer agent (for example a sandboxed "dev" agent) may never change.
+# A change here needs a human maintainer directly. Checked by tools/check.sh.
+guard/
+app/tools/
+.gitignore
+.githooks/
+.github/
+install.sh
+app/features/browser.py
+app/features/drive.py
+app/jr-drive

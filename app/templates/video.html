@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video</title>
+<!-- jr-engine -->
+<style>
+:root{--bg:#0b0f19;--card:#141b2b;--fg:#eef2f8;--mu:#93a0b8;--ac:#7aa2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 4px}.sub{color:var(--mu);margin:0 0 22px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}.meta span{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mu)}
+.sc{display:grid;grid-template-columns:200px 1fr;gap:16px;background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:14px;margin:0 0 12px}
+@media(max-width:560px){.sc{grid-template-columns:1fr}}
+.fr{aspect-ratio:16/9;border-radius:12px;background:radial-gradient(circle at 30% 20%,#1e2a46,#0b0f19 60%);padding:12px 14px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;position:relative}
+.fr.v{aspect-ratio:9/16;max-width:130px}.fr b{font-size:15px;line-height:1.15}.fr i{font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--ac);text-transform:uppercase}
+.fr .n{font-size:40px;font-weight:900;color:var(--ac);line-height:1}.fr ul{margin:6px 0 0;padding-left:14px;font-size:10px;color:var(--mu)}
+.fr .pic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:11px;text-align:center;padding:10px;background:repeating-linear-gradient(45deg,#18213a,#18213a 8px,#141b2b 8px,#141b2b 16px)}
+.k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);font-weight:700}.say{color:var(--fg);margin:6px 0 0}.say:before{content:"Voice: ";color:var(--mu)}
+.dur{color:var(--mu);font-size:12px;margin-top:6px}
+.thumb .wrap{padding-top:18px}.thumb .sc{grid-template-columns:1fr}.thumb .say{display:none}
+</style></head><body><div class="wrap" id="app"></div>
+<script type="application/json" id="jr-data">
+{"title":"Meet Jr","theme":"executive","format":"16:9","voice":"am_michael","brand":"Jr",
+ "scenes":[{"type":"title","kicker":"Product demo","title":"Meet **Jr**","subtitle":"A private assistant on your own Mac","narration":"Meet Jr, a private assistant that runs on your own Mac."},
+  {"type":"bullets","title":"What it does","bullets":["Answers from your phone","Makes decks and docs","Sends a morning brief"],"narration":"It answers from your phone, makes decks and docs, and sends a morning brief."},
+  {"type":"outro","title":"Private by default","cta":"Jr","narration":"Private by default."}]}
+</script>
+<script>
+(function(){if(/[?&]thumb=1/.test(location.search))document.documentElement.classList.add('thumb');
+let d={};try{d=JSON.parse(document.getElementById('jr-data').textContent)}catch(e){}
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const B=s=>E(s).replace(/\*\*(.+?)\*\*/g,'<span style="color:var(--ac)">$1</span>');
+const v=d.format=='9:16';const sc=d.scenes||[];let tot=0;
+const rows=sc.map((s,i)=>{const sec=s.seconds||Math.max(3,Math.round(((s.narration||'').split(/\s+/).length/2.6)+1));tot+=sec;let f='';
+ if(s.type=='stat')f=`<div class="n">${E(s.value)}</div><b>${E(s.label)}</b>`;else if(s.type=='bullets')f=`<b>${B(s.title)}</b><ul>${(s.bullets||[]).map(x=>`<li>${B(x)}</li>`).join('')}</ul>`;
+ else if(s.type=='image'||s.type=='screenshot')f=`<div class="pic">${s.image_prompt?'AI image: '+E(s.image_prompt).slice(0,90):'Screenshot'}</div>`;else if(s.type=='quote')f=`<b>“${B(s.quote)}”</b>`;
+ else if(s.type=='split')f=`<b>${B(s.title)}</b><ul><li>${E((s.left||{}).heading)}</li><li>${E((s.right||{}).heading)}</li></ul>`;else f=`${s.kicker?`<i>${E(s.kicker)}</i>`:''}<b>${B(s.title)}</b>`;
+ return `<div class="sc"><div class="fr${v?' v':''}">${f}</div><div><div class="k">Scene ${i+1} · ${E(s.type)}</div>${s.title&&s.type!='bullets'?`<div><b>${B(s.title)}</b></div>`:''}${s.caption?`<div class="dur">${E(s.caption)}</div>`:''}${s.narration?`<p class="say">${E(s.narration)}</p>`:''}<div class="dur">about ${sec}s</div></div></div>`}).join('');
+document.getElementById('app').innerHTML=`<h1>${E(d.title||'Video')}</h1><p class="sub">Storyboard. The rendered video plays above when it is ready.</p><div class="meta"><span>${E(d.format||'16:9')}</span><span>${sc.length} scenes</span><span>about ${tot}s</span><span>theme: ${E(d.theme||'midnight')}</span><span>voice: ${E(d.voice||'am_michael')}</span></div>${rows}`;})();
+</script></body></html>

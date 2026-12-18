@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""jr-drive: Jr's access to the owner's OneDrive and Google Drive (via rclone, after the owner signed in themselves).
+
+  jr-drive remotes                         which drives are connected (onedrive, gdrive)
+  jr-drive ls <drive>[:folder]             list a folder (dirs end with /)
+  jr-drive find <drive> <text>             find files whose name contains text (searches up to 4 levels)
+  jr-drive get <drive>:<path>              download to <workspace>/files/ (Google Docs/Sheets/Slides
+                                           arrive as .docx/.xlsx/.pptx); prints the local path
+  jr-drive put <local file> <drive>[:folder]
+                                           upload as a NEW file; never overwrites (adds " (Jr N)" if taken)
+
+<drive> is "onedrive" or "gdrive". Deleting, moving and overwriting are not available on purpose.
+"""
+import os, subprocess, sys, json
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import jrconfig as CF
+
+RCLONE = CF.which("rclone", CF.get("rclone.path") or "")
+WS = os.path.realpath(CF.WS)
+FILES = os.path.join(WS, "files")
+OWNER = CF.OWNER if CF.OWNER != "You" else "the owner"
+ALIAS = {"onedrive": "jr-onedrive", "gdrive": "jr-gdrive", "google": "jr-gdrive", "drive": "jr-gdrive"}
+
+
+def die(m):
+    print("jr-drive: " + m, file=sys.stderr); sys.exit(1)
+
+
+def rc(*a, timeout=300):
+    if not RCLONE: die("rclone is not installed (brew install rclone, or set rclone.path in config.json)")
+    p = subprocess.run([RCLONE, *a], capture_output=True, text=True, timeout=timeout)
+    if p.returncode != 0:
+        die((p.stderr.strip().splitlines() or ["rclone failed"])[-1][:300])
+    return p.stdout
+
+
+def connected():
+    return [l.strip().rstrip(":") for l in rc("listremotes").splitlines() if l.strip()]
+
+
+def target(spec):
+    d, _, path = spec.partition(":")
+    r = ALIAS.get(d.lower())
+    if not r: die("drive must be onedrive or gdrive")
+    if r not in connected():
+        die("%s is not connected. Ask %s to open Jr App > Plugins > %s > Set up and sign in." %
+            (d, OWNER, "OneDrive (full access)" if r == "jr-onedrive" else "Google Drive"))
+    if ".." in path.split("/"): die("bad path")
+    return r, path.strip("/")
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help"): print(__doc__); return
+    cmd = a[0]
+    if cmd == "remotes":
+        rs = connected(); inv = {v: k for k, v in ALIAS.items() if k in ("onedrive", "gdrive")}
+        print("\n".join(inv[r] for r in rs if r in inv) or "none connected")
+    elif cmd == "ls" and len(a) == 2:
+        r, p = target(a[1]); print(rc("lsf", "--max-depth", "1", "%s:%s" % (r, p), timeout=60), end="")
+    elif cmd == "find" and len(a) == 3:
+        r, _ = target(a[1])
+        out = rc("lsf", "-R", "--max-depth", "4", "--files-only", "--include", "*%s*" % a[2].replace("/", ""),
+                 "--ignore-case", "%s:" % r, timeout=180)
+        lines = out.splitlines(); print("\n".join(lines[:50]) + ("\n…%d more" % (len(lines) - 50) if len(lines) > 50 else ""))
+    elif cmd == "get" and len(a) == 2:
+        r, p = target(a[1])
+        if not p: die("give a file path")
+        os.makedirs(FILES, exist_ok=True)
+        before = set(os.listdir(FILES))
+        rc("copy", "%s:%s" % (r, p), FILES, "--drive-export-formats", "docx,xlsx,pptx,pdf", timeout=600)
+        new = sorted(set(os.listdir(FILES)) - before)
+        base = os.path.splitext(os.path.basename(p))[0]
+        hit = new or [f for f in os.listdir(FILES) if os.path.splitext(f)[0] == base]
+        print(os.path.join(FILES, hit[0]) if hit else "downloaded into " + FILES)
+    elif cmd == "put" and len(a) == 3:
+        src = os.path.realpath(os.path.expanduser(a[1]))
+        if not src.startswith(WS + "/") or not os.path.isfile(src): die("can only upload files from the Junior workspace (%s)" % WS)
+        r, folder = target(a[2])
+        existing = set(rc("lsf", "--max-depth", "1", "--files-only", "%s:%s" % (r, folder), timeout=60).split("\n"))
+        name = os.path.basename(src); stem, ext = os.path.splitext(name); n = 1
+        while name in existing:
+            name = "%s (Jr %d)%s" % (stem, n, ext); n += 1
+        dest = "%s:%s" % (r, (folder + "/" if folder else "") + name)
+        rc("copyto", "--ignore-existing", src, dest, timeout=600)
+        print("uploaded as " + dest.replace("jr-onedrive:", "onedrive:").replace("jr-gdrive:", "gdrive:"))
+    else:
+        die("bad usage. Run jr-drive --help")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

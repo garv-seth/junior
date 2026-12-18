@@ -1,0 +1,2 @@
+# Only needed to regenerate the app icons (app/tools/make_icon.py).
+pillow==11.3.0

@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Suggest work to the owner in the Jr app ("Suggested" section). Stdlib only, no network.
+  jr-suggest --title T --prompt P [--body B]   prints the new suggestion id.
+  When the owner taps "Do it", the prompt is sent to Jr in a new chat thread sug-<id>."""
+import argparse, os, sqlite3, sys, time
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import jrconfig as CF
+DB = CF.path("app_db")
+ap = argparse.ArgumentParser(description="Suggest a task to %s" % CF.OWNER); ap.add_argument("--title", required=True)
+ap.add_argument("--prompt", required=True); ap.add_argument("--body", default="")
+a = ap.parse_args()
+if not a.title.strip() or not a.prompt.strip(): ap.error("--title and --prompt must not be empty")
+c = sqlite3.connect(DB, timeout=10)
+c.execute("create table if not exists suggestions(id integer primary key, created real, title text, body text, prompt text, status text default 'new', source text)")
+i = c.execute("insert into suggestions(created,title,body,prompt,status,source) values(?,?,?,?,?,?)", (time.time(), a.title.strip()[:200], a.body[:2000], a.prompt.strip()[:8000], "new", "jr-suggest")).lastrowid
+c.commit(); print(i)

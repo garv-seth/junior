@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Ask the owner something through the Jr app ("Needs you"). Stdlib only, no network.
+  jr-ask --title T [--body B] [--options "Option A, Option B"] [--option A --option B]
+         [--kind choice|text|confirm] [--thread TH] [--ref R]
+  jr-ask --check ID            prints the answer, or "pending" / "expired"
+  jr-ask --wait SECONDS ...    after creating (or with --check), block until answered or timeout.
+Options: comma separated (a pipe also works but jr-guard blocks '|' in Jr's shell), or repeat --option.
+Use repeated --option when any option contains a comma (comma-splitting of --options would break it).
+Use ONE mode: either stop and let the answer arrive as a message in --thread, or --wait. While a --wait
+is active the answer is not also sent as a message (avoids a duplicate Jr run)."""
+import argparse, json, os, re, sqlite3, subprocess, sys, time
+APP = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, APP)
+import jrconfig as CF
+DB = CF.path("app_db")
+SCHEMA = """create table if not exists approvals(id integer primary key, created real, source text, thread text, title text, body text,
+  kind text default 'choice', options text, status text default 'pending', answer text, answered_at real, ref text);"""
+
+
+def conn():
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
+    c = sqlite3.connect(DB, timeout=10); c.executescript(SCHEMA)
+    if "waiting_until" not in [r[1] for r in c.execute("pragma table_info(approvals)")]:
+        try: c.execute("alter table approvals add column waiting_until real"); c.commit()
+        except sqlite3.OperationalError: pass
+    return c
+
+
+def split_options(s):
+    s = s.strip()
+    for sep in ("|", ",", " / ", ";"):
+        if sep in s: return [o.strip() for o in s.split(sep) if o.strip()]
+    return [s] if s else []
+
+
+def status(c, i):
+    r = c.execute("select status, answer from approvals where id=?", (i,)).fetchone()
+    if not r: return None
+    return r[1] if r[0] == "answered" else r[0]
+
+
+def wait(c, i, secs):
+    end = time.time() + secs
+    c.execute("update approvals set waiting_until=? where id=? and status='pending'", (end + 3, i)); c.commit()
+    try:
+        while time.time() < end:
+            s = status(c, i)
+            if s != "pending": return s
+            time.sleep(2)
+        return status(c, i)
+    finally:
+        c.execute("update approvals set waiting_until=null where id=?", (i,)); c.commit()
+
+
+ap = argparse.ArgumentParser(description="Ask %s a question in the Jr app" % CF.OWNER)
+ap.add_argument("--title"); ap.add_argument("--body", default="")
+ap.add_argument("--options", default="", help='comma separated, e.g. "Option A, Option B"')
+ap.add_argument("--option", action="append", default=[], help="one option (repeatable)")
+ap.add_argument("--kind", default="choice", choices=["choice", "text", "confirm"]); ap.add_argument("--thread", default="")
+ap.add_argument("--ref", default=""); ap.add_argument("--check", type=int); ap.add_argument("--wait", type=int, default=0)
+a = ap.parse_args(); c = conn()
+if a.check is not None:
+    s = wait(c, a.check, a.wait) if a.wait else status(c, a.check)
+    if s is None: print("no such approval %d" % a.check); sys.exit(2)
+    print(s); sys.exit(0)
+if not a.title or not a.title.strip(): ap.error("--title is required")
+if a.thread.strip() and not (re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,79}", a.thread.strip()) and ".." not in a.thread):
+    ap.error("--thread must be a plain thread id (letters, digits, '-', '_', '.')")
+raw = [o.strip() for o in a.option if o.strip()] + split_options(a.options)
+opts, seen = [], set()
+for o in raw:
+    o = o[:60]
+    if o.lower() not in seen: seen.add(o.lower()); opts.append(o)
+opts = opts[:6] if a.kind != "text" else []
+if a.kind != "text" and not opts: opts = ["Yes", "No"]
+i = c.execute("insert into approvals(created,source,thread,title,body,kind,options,status,ref) values(?,?,?,?,?,?,?,?,?)",
+              (time.time(), "jr-ask", a.thread.strip(), a.title.strip()[:300], a.body[:4000], a.kind, json.dumps(opts), "pending", a.ref[:300])).lastrowid
+c.commit()
+if os.environ.get("JR_APPROVALS_NOPUSH") != "1":
+    try: subprocess.Popen([sys.executable, os.path.join(APP, "push.py"), "Jr needs you", a.title.strip()[:140], "/#tasks"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception: pass
+if a.wait:
+    print("approval %d created with options %s; waiting up to %ds for %s" % (i, " / ".join(opts) or "(free text)", a.wait, CF.OWNER), flush=True)
+    s = wait(c, i, a.wait); print("answer: %s" % s)
+else:
+    print("approval %d created with options %s; answer will arrive as a message in thread %s (or check with jr-ask --check %d)" % (i, " / ".join(opts) or "(free text)", a.thread or "(none)", i))

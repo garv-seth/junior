@@ -1,0 +1,15 @@
+// Export / Open with for Make artifacts. Uses the phone's share sheet (PowerPoint, Slides, Drive, OneDrive, Gmail...) when available.
+(function(){
+const FMT={pptx:['PowerPoint (.pptx)','Opens in PowerPoint, Keynote or Google Slides'],docx:['Word (.docx)','Opens in Word or Google Docs'],xlsx:['Excel (.xlsx)','Opens in Excel or Google Sheets, formulas kept'],
+ csv:['CSV','Any spreadsheet app'],md:['Markdown','Notes apps, Obsidian, GitHub'],pdf:['PDF','Print or send anywhere'],png:['Image (.png)','Share as a picture'],
+ drawio:['draw.io (.drawio)','Opens in draw.io and Lucidchart (Import)'],mermaid:['Mermaid (.mmd)','FigJam, Lucidchart, Notion, GitHub diagrams'],svg:['SVG','Figma (drag in), Illustrator'],html:['Web page (.html)','Open in any browser']};
+const st=document.createElement('style');st.textContent=`.ex-row{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:18px;background:rgba(255,255,255,.06);margin-top:8px}.ex-row b{display:block;font-weight:600}.ex-row small{color:var(--mut)}.ex-row .go{margin-left:auto;display:flex;gap:6px}.ex-row button{border:0;border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.1);color:var(--tx);font:inherit;font-size:13px}.ex-row button.p{background:var(--acc);color:var(--onacc)}`;document.head.appendChild(st);
+async function fetchFile(id,fmt){const r=await fetch('/api/make2/export/'+id+'?fmt='+fmt,{headers:{'X-Jr-Token':TOKEN}});if(!r.ok){let e='Export failed';try{e=(await r.json()).error||e}catch(x){}throw new Error(e)}
+ const cd=r.headers.get('Content-Disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||('jr.'+fmt);const b=await r.blob();return new File([b],name,{type:b.type})}
+function save(f){const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+window.mkExport=async function(id,type){const fm=await api('make2/formats');const list=fm[type]||['pdf'];const canShare=!!(navigator.canShare&&navigator.share);
+ sheet(`<h2>Export</h2><p class="mut">${canShare?'Open with shows your apps: PowerPoint, Google Slides, Drive, OneDrive, Gmail…':'Downloads the file.'}</p>`+list.map(f=>`<div class="ex-row"><div><b>${FMT[f][0]}</b><small>${FMT[f][1]}</small></div><div class="go">${canShare?`<button class="p" data-share="${f}">Open with</button>`:''}<button data-dl="${f}">Save</button></div></div>`).join(''));
+ const busy=(b,on)=>{b.disabled=on;b.dataset.t=b.dataset.t||b.textContent;b.textContent=on?'Making…':b.dataset.t};
+ document.querySelectorAll('#sheet [data-dl]').forEach(b=>b.onclick=async()=>{busy(b,true);try{save(await fetchFile(id,b.dataset.dl))}catch(e){toast(e.message)}busy(b,false)});
+ document.querySelectorAll('#sheet [data-share]').forEach(b=>b.onclick=async()=>{busy(b,true);try{const f=await fetchFile(id,b.dataset.share);if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});else save(f)}catch(e){if(e.name!='AbortError')toast(e.message)}busy(b,false)})};
+})();

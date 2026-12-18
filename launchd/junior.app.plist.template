@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{{LABEL}}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{VENV}}/bin/python</string>
+    <string>-I</string>
+    <string>{{REPO}}/app/server.py</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>JUNIOR_HOME</key><string>{{JUNIOR_HOME}}</string>
+    <key>PATH</key><string>{{JUNIOR_HOME}}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>{{JUNIOR_HOME}}/logs/app.log</string>
+  <key>StandardErrorPath</key><string>{{JUNIOR_HOME}}/logs/app.log</string>
+</dict>
+</plist>

@@ -1,0 +1,249 @@
+[
+ {
+  "id": "browser",
+  "name": "Browser (managed Chrome)",
+  "kind": "builtin",
+  "cat": "Browser",
+  "tier": "act",
+  "status": "connected",
+  "desc": "Jr's own Chrome. Reads pages and fills forms. Hard stops: logins, codes, CAPTCHA, payment."
+ },
+ {
+  "id": "office-files",
+  "name": "OneDrive & Office files",
+  "kind": "builtin",
+  "cat": "Files",
+  "tier": "act",
+  "status": "connected",
+  "desc": "Paste a OneDrive or SharePoint link (or attach a .pptx/.docx/.xlsx) and Jr reads and edits it, saving a new copy. Shared links work now; private files work after you sign in yourself in Jr's browser."
+ },
+ {
+  "id": "google-files",
+  "name": "Google Docs, Sheets & Slides links",
+  "kind": "builtin",
+  "cat": "Files",
+  "tier": "act",
+  "status": "connected",
+  "desc": "Paste a Google Docs/Sheets/Slides/Drive link shared as 'anyone with the link'; Jr downloads it as Word/Excel/PowerPoint, edits it, and you open the result in Google with Export."
+ },
+ {
+  "id": "export",
+  "name": "Export & open with",
+  "kind": "builtin",
+  "cat": "Files",
+  "tier": "act",
+  "status": "connected",
+  "desc": "Every Make item exports to PowerPoint, Word, Excel, PDF, PNG, draw.io/Lucidchart, Mermaid/FigJam or SVG, and opens in any app on your phone."
+ },
+ {
+  "id": "imagegen",
+  "name": "Image generation (local)",
+  "kind": "addon",
+  "cat": "Create",
+  "tier": "act",
+  "status": "addon",
+  "desc": "Optional add-on pack (not bundled): local image generation on your Mac. See docs/ADDONS.md."
+ },
+ {
+  "id": "video",
+  "name": "Video (optional add-on)",
+  "kind": "addon",
+  "cat": "Create",
+  "tier": "act",
+  "status": "addon",
+  "desc": "Optional add-on pack (not bundled): animated explainer videos rendered on your Mac. Uses Remotion, which has its own licence; see docs/ADDONS.md."
+ },
+ {
+  "id": "voice",
+  "name": "Read aloud (local voice)",
+  "kind": "addon",
+  "cat": "Create",
+  "tier": "act",
+  "status": "addon",
+  "desc": "Optional add-on pack (not bundled): listen to replies with a local voice. Its TTS engine includes GPL components and is installed separately; see docs/ADDONS.md."
+ },
+ {
+  "id": "memory",
+  "name": "Memory",
+  "kind": "builtin",
+  "cat": "Memory",
+  "tier": "read",
+  "status": "connected",
+  "desc": "Notes Jr keeps about you and your projects. Editable markdown files in the workspace."
+ },
+ {
+  "id": "push",
+  "name": "Push notifications",
+  "kind": "builtin",
+  "cat": "Notify",
+  "tier": "act",
+  "status": "connected",
+  "desc": "Jr messages you when something needs you or goes out."
+ },
+ {
+  "id": "time",
+  "name": "Time",
+  "kind": "mcp",
+  "cat": "Utilities",
+  "tier": "read",
+  "status": "available",
+  "desc": "Current time and timezone conversion.",
+  "mcp": {
+   "command": "uvx",
+   "args": [
+    "mcp-server-time"
+   ]
+  },
+  "pin": "TODO: pin an exact package version before enabling"
+ },
+ {
+  "id": "fetch",
+  "name": "Fetch",
+  "kind": "mcp",
+  "cat": "Web",
+  "tier": "act",
+  "status": "available",
+  "desc": "Fetch a web page as markdown. Warning: it can also reach services on this Mac and your LAN (for example the unauthenticated Ollama API), so only enable it if you accept that.",
+  "mcp": {
+   "command": "uvx",
+   "args": [
+    "mcp-server-fetch"
+   ]
+  },
+  "pin": "TODO: pin an exact package version before enabling"
+ },
+ {
+  "id": "context7",
+  "name": "Context7 docs",
+  "kind": "mcp",
+  "cat": "Docs",
+  "tier": "read",
+  "status": "available",
+  "desc": "Up to date library docs for coding.",
+  "mcp": {
+   "command": "npx",
+   "args": [
+    "-y",
+    "@upstash/context7-mcp"
+   ]
+  },
+  "pin": "TODO: pin an exact package version before enabling"
+ },
+ {
+  "id": "sequential-thinking",
+  "name": "Sequential thinking",
+  "kind": "mcp",
+  "cat": "Reasoning",
+  "tier": "read",
+  "status": "available",
+  "desc": "Step by step reasoning scratchpad.",
+  "mcp": {
+   "command": "npx",
+   "args": [
+    "-y",
+    "@modelcontextprotocol/server-sequential-thinking"
+   ]
+  },
+  "pin": "TODO: pin an exact package version before enabling"
+ },
+ {
+  "id": "gmail",
+  "name": "Gmail",
+  "kind": "oauth",
+  "cat": "Email",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Read mail and draft replies. Needs you to sign in once.",
+  "note": "read first, draft next, send only with approval"
+ },
+ {
+  "id": "gcal",
+  "name": "Google Calendar",
+  "kind": "oauth",
+  "cat": "Calendar",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Daily brief and meeting times. Needs you to sign in once."
+ },
+ {
+  "id": "gdrive",
+  "name": "Google Drive",
+  "kind": "oauth",
+  "cat": "Files",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Browse and save back to Drive directly. Needs you to sign in once; not set up yet. Shared links already work (see Google links)."
+ },
+ {
+  "id": "github",
+  "name": "GitHub",
+  "kind": "oauth",
+  "cat": "Code",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Repos, issues, PRs."
+ },
+ {
+  "id": "slack",
+  "name": "Slack",
+  "kind": "oauth",
+  "cat": "Chat",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Read channels, draft messages."
+ },
+ {
+  "id": "notion",
+  "name": "Notion",
+  "kind": "oauth",
+  "cat": "Docs",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Search and read pages."
+ },
+ {
+  "id": "linear",
+  "name": "Linear",
+  "kind": "oauth",
+  "cat": "Projects",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Issues and projects."
+ },
+ {
+  "id": "m365",
+  "name": "Microsoft 365",
+  "kind": "oauth",
+  "cat": "Email",
+  "tier": "read",
+  "status": "setup",
+  "desc": "Outlook mail and calendar, Teams. Needs you to sign in once; not set up yet."
+ },
+ {
+  "id": "apple-reminders",
+  "name": "Apple Reminders",
+  "kind": "local",
+  "cat": "Productivity",
+  "tier": "act",
+  "status": "soon",
+  "desc": "Add and read reminders on your Mac and iPhone. Coming next: needs you to allow access on the Mac once."
+ },
+ {
+  "id": "apple-calendar",
+  "name": "Apple Calendar",
+  "kind": "local",
+  "cat": "Productivity",
+  "tier": "read",
+  "status": "soon",
+  "desc": "Read your Mac calendars (includes Google and Outlook calendars added to the Mac). Coming next: needs you to allow access on the Mac once."
+ },
+ {
+  "id": "onedrive-api",
+  "name": "OneDrive (full access)",
+  "kind": "oauth",
+  "cat": "Files",
+  "tier": "act",
+  "status": "setup",
+  "desc": "Browse, open and save back to OneDrive directly. Needs a one-time sign-in by you; not set up yet."
+ }
+]

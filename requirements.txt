@@ -1,0 +1,6 @@
+# Junior runtime dependencies (installed into .venv by install.sh). Versions are the ones tested.
+# The server itself is stdlib-only; these are for Office export and Web Push. Licences: see LICENSES.md.
+python-pptx==1.0.2
+python-docx==1.2.0
+openpyxl==3.1.5
+pywebpush==2.1.2

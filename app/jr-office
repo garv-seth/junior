@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""jr-office: work on the owner's own Office / Google files.
+  jr-office fetch <share-link>          download a OneDrive/SharePoint/Google Drive/Docs/Slides/Sheets link (anyone-with-link) into <workspace>/files/ (https links only)
+  jr-office read <file>                 outline: slides+shapes / paragraphs+tables / sheets+cells, with the indexes edit uses
+  jr-office edit <file> <edits.json>    apply edits, save as "<name> (Jr N).<ext>" next to it (the original is never changed)
+edits.json is a JSON list. Ops:
+  {"op":"replace","find":"old text","with":"new text"}                 any file type, keeps formatting of the run
+  pptx: {"op":"set_text","slide":2,"shape":1,"text":"line1\\nline2"}   {"op":"add_slide","title":"..","bullets":["..",".."],"after":3}
+        {"op":"delete_slide","slide":4}   {"op":"notes","slide":2,"text":".."}   {"op":"move_slide","slide":5,"to":2}
+  docx: {"op":"set_paragraph","index":7,"text":".."}  {"op":"insert_after","index":7,"text":"..","style":"List Bullet"}  {"op":"append","text":"..","style":"Heading 2"}
+        {"op":"delete_paragraph","index":9}   {"op":"set_cell","table":0,"row":1,"col":2,"text":".."}
+  xlsx: {"op":"set_cell","sheet":"Budget","cell":"B4","value":120}  (value may be a formula "=SUM(B2:B9)")  {"op":"append_row","sheet":"Budget","values":[..]}
+Slides, shapes, paragraphs and tables are numbered from 1 as shown by `read` (tables from 0).
+read and edit only accept files inside the Junior workspace."""
+import os, re, sys, json, copy, base64, socket, ipaddress, urllib.request, urllib.error, urllib.parse, http.cookiejar
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import jrconfig as CF
+WS = os.path.realpath(CF.WS)
+FILES = os.path.join(WS, "files")
+OWNER = CF.OWNER if CF.OWNER != "You" else "the owner"
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh) JrOffice/1.0"}
+
+
+def die(msg): print("ERROR: " + msg); sys.exit(1)
+
+
+def candidates(url):
+    u = urllib.parse.urlparse(url); host = u.netloc.lower()
+    m = re.search(r"/d/([A-Za-z0-9_-]{20,})", u.path) or re.search(r"[?&]id=([A-Za-z0-9_-]{20,})", url)
+    if "docs.google.com" in host and m:
+        fid = m.group(1)
+        if "/presentation/" in u.path: return [("https://docs.google.com/presentation/d/%s/export/pptx" % fid, "pptx")]
+        if "/document/" in u.path: return [("https://docs.google.com/document/d/%s/export?format=docx" % fid, "docx")]
+        if "/spreadsheets/" in u.path: return [("https://docs.google.com/spreadsheets/d/%s/export?format=xlsx" % fid, "xlsx")]
+    if "drive.google.com" in host and m:
+        return [("https://drive.usercontent.google.com/download?id=%s&export=download&confirm=t" % m.group(1), None)]
+    if "1drv.ms" in host or "onedrive.live.com" in host or "sharepoint.com" in host or "onedrive.com" in host:
+        enc = "u!" + base64.urlsafe_b64encode(url.encode()).decode().rstrip("=")
+        out = [("https://api.onedrive.com/v1.0/shares/%s/root/content" % enc, None)]
+        if "sharepoint.com" in host: out.insert(0, (url + ("&" if "?" in url else "?") + "download=1", None))
+        if "onedrive.live.com" in host: out.insert(0, (url.replace("/redir", "/download").replace("/embed", "/download"), None))
+        return out
+    return [(url, None)]
+
+
+def public_https(url):
+    """Only https:// to public addresses: no file://, no localhost, LAN, link-local or other private hosts."""
+    u = urllib.parse.urlparse(url)
+    if u.scheme != "https" or not u.hostname: return False
+    try: infos = socket.getaddrinfo(u.hostname, u.port or 443, proto=socket.IPPROTO_TCP)
+    except Exception: return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified: return False
+    return True
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not public_https(newurl): raise urllib.error.URLError("redirect to a non-public or non-https address was refused")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def in_workspace(path):
+    p = os.path.realpath(os.path.expanduser(path))
+    if not p.startswith(WS + os.sep): die("only files inside the Junior workspace (%s) can be used" % WS)
+    return p
+
+
+def fetch(url):
+    if not public_https(url): die("only public https:// links can be fetched")
+    os.makedirs(FILES, exist_ok=True)
+    op = urllib.request.OpenerDirector()
+    for hnd in (urllib.request.HTTPSHandler(), SafeRedirect(), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+                urllib.request.HTTPErrorProcessor(), urllib.request.HTTPDefaultErrorHandler(), urllib.request.UnknownHandler()):
+        op.add_handler(hnd)
+    last = "unknown"
+    for cand, ext in candidates(url):
+        if not public_https(cand): last = "refused a non-public address"; continue
+        try:
+            r = op.open(urllib.request.Request(cand, headers=UA), timeout=60); data = r.read(60 * 1024 * 1024)
+            ct = r.headers.get("Content-Type", ""); cd = r.headers.get("Content-Disposition", "")
+            if "text/html" in ct and not ext: last = "got a web page (the link is probably private or needs sign-in)"; continue
+            if "text/html" in ct: last = "got a sign-in page (the file isn't shared as 'anyone with the link')"; continue
+            name = None
+            m = re.search(r"filename\*=UTF-8''([^;]+)", cd) or re.search(r'filename="?([^";]+)', cd)
+            if m: name = urllib.parse.unquote(m.group(1))
+            if not name: name = "shared-file." + (ext or {"presentation": "pptx", "wordprocessing": "docx", "spreadsheet": "xlsx", "pdf": "pdf"}.get(next((k for k in ("presentation", "wordprocessing", "spreadsheet", "pdf") if k in ct), ""), "bin"))
+            name = re.sub(r"[/\\:]", "-", name).strip() or "shared-file"
+            p = os.path.join(FILES, name); b, e = os.path.splitext(p); i = 2
+            while os.path.exists(p): p = "%s (%d)%s" % (b, i, e); i += 1
+            open(p, "wb").write(data); print(p); return
+        except Exception as e: last = str(e)[:160]
+    die("could not download (%s). If the file is private, ask %s to share it as 'anyone with the link', or open it in your browser after %s signs in (take control), then download it." % (last, OWNER, OWNER))
+
+
+def read(path):
+    ext = path.lower().rsplit(".", 1)[-1]
+    if ext == "pptx":
+        from pptx import Presentation
+        p = Presentation(path)
+        for i, s in enumerate(p.slides, 1):
+            print("--- slide %d (layout: %s)" % (i, s.slide_layout.name))
+            for j, sh in enumerate(s.shapes, 1):
+                t = sh.text_frame.text.replace("\n", " / ") if sh.has_text_frame else ("[table %dx%d]" % (len(sh.table.rows), len(sh.table.columns)) if sh.has_table else "[%s]" % sh.shape_type)
+                print("  shape %d: %s" % (j, t[:300]))
+            if s.has_notes_slide and s.notes_slide.notes_text_frame.text.strip(): print("  notes: " + s.notes_slide.notes_text_frame.text[:300])
+    elif ext == "docx":
+        import docx
+        d = docx.Document(path)
+        for i, par in enumerate(d.paragraphs, 1):
+            if par.text.strip(): print("p%d [%s]: %s" % (i, par.style.name, par.text[:300]))
+        for ti, t in enumerate(d.tables):
+            print("--- table %d (%dx%d)" % (ti, len(t.rows), len(t.columns)))
+            for ri, r in enumerate(t.rows[:15]): print("  row %d: %s" % (ri, " | ".join(c.text.strip()[:40] for c in r.cells)))
+    elif ext in ("xlsx", "xlsm"):
+        import openpyxl
+        wb = openpyxl.load_workbook(path)
+        for ws in wb.worksheets:
+            print("--- sheet %s (%s)" % (ws.title, ws.dimensions))
+            for row in ws.iter_rows(max_row=min(ws.max_row, 60)):
+                vals = ["%s=%s" % (c.coordinate, c.value) for c in row if c.value is not None]
+                if vals: print("  " + "  ".join(vals)[:400])
+    else: die("read supports .pptx .docx .xlsx")
+
+
+def replace_in_runs(paragraphs, find, new):
+    n = 0
+    for par in paragraphs:
+        if find not in "".join(r.text for r in par.runs): continue
+        done = False
+        for r in par.runs:
+            if find in r.text: r.text = r.text.replace(find, new); n += 1; done = True
+        if not done and par.runs:  # spans runs: put the whole text in the first run, keep its formatting
+            full = "".join(r.text for r in par.runs).replace(find, new); par.runs[0].text = full
+            for r in par.runs[1:]: r.text = ""
+            n += 1
+    return n
+
+
+def pptx_paragraphs(p):
+    for s in p.slides:
+        for sh in s.shapes:
+            if sh.has_text_frame: yield from sh.text_frame.paragraphs
+            if sh.has_table:
+                for row in sh.table.rows:
+                    for c in row.cells: yield from c.text_frame.paragraphs
+
+
+def set_tf(tf, text):
+    lines = str(text).split("\n"); paras = tf.paragraphs
+    for i, line in enumerate(lines):
+        par = paras[i] if i < len(paras) else tf.add_paragraph()
+        if par.runs:
+            par.runs[0].text = line
+            for r in par.runs[1:]: r.text = ""
+        else: par.text = line
+    for par in list(paras[len(lines):]): par._p.getparent().remove(par._p)
+
+
+def edit(path, edits_path):
+    edits = json.load(open(edits_path)); ext = path.lower().rsplit(".", 1)[-1]; log = []
+    if not isinstance(edits, list): die("edits.json must be a JSON list")
+    if ext == "pptx":
+        from pptx import Presentation
+        p = Presentation(path); S = lambda n: p.slides[int(n) - 1]
+        for e in edits:
+            op = e.get("op")
+            if op == "replace": log.append("replace %r: %d" % (e["find"], replace_in_runs(pptx_paragraphs(p), e["find"], e["with"])))
+            elif op == "set_text": set_tf(list(S(e["slide"]).shapes)[int(e["shape"]) - 1].text_frame, e["text"]); log.append("slide %s shape %s set" % (e["slide"], e["shape"]))
+            elif op == "notes": S(e["slide"]).notes_slide.notes_text_frame.text = e["text"]; log.append("notes on slide %s" % e["slide"])
+            elif op == "add_slide":
+                lay = next((l for l in p.slide_layouts if l.name.lower().startswith("title and content")), p.slide_layouts[1 if len(p.slide_layouts) > 1 else 0])
+                s = p.slides.add_slide(lay); ph = list(s.placeholders)
+                if s.shapes.title is not None: s.shapes.title.text = e.get("title", "")
+                body = next((x for x in ph if x.placeholder_format.idx != 0 and x.has_text_frame), None)
+                if body is not None and e.get("bullets"): set_tf(body.text_frame, "\n".join(e["bullets"]))
+                if e.get("after") is not None:
+                    lst = p.slides._sldIdLst; el = lst[-1]; lst.remove(el); lst.insert(int(e["after"]), el)
+                log.append("added slide %r" % e.get("title", ""))
+            elif op == "delete_slide":
+                lst = p.slides._sldIdLst; el = lst[int(e["slide"]) - 1]; p.part.drop_rel(el.rId); lst.remove(el); log.append("deleted slide %s" % e["slide"])
+            elif op == "move_slide":
+                lst = p.slides._sldIdLst; el = lst[int(e["slide"]) - 1]; lst.remove(el); lst.insert(int(e["to"]) - 1, el); log.append("moved slide %s to %s" % (e["slide"], e["to"]))
+            else: die("unknown pptx op %r" % op)
+        save = p.save
+    elif ext == "docx":
+        import docx
+        d = docx.Document(path); P = lambda i: d.paragraphs[int(i) - 1]
+        for e in sorted(edits, key=lambda e: -int(e.get("index", 0)) if e.get("op") in ("delete_paragraph", "insert_after") else 0):
+            op = e.get("op")
+            if op == "replace":
+                n = replace_in_runs(d.paragraphs, e["find"], e["with"])
+                for t in d.tables:
+                    for r in t.rows:
+                        for c in r.cells: n += replace_in_runs(c.paragraphs, e["find"], e["with"])
+                log.append("replace %r: %d" % (e["find"], n))
+            elif op == "set_paragraph":
+                par = P(e["index"]); set_tf_doc(par, e["text"]); log.append("p%s set" % e["index"])
+            elif op == "insert_after":
+                par = P(e["index"]); new = copy.deepcopy(par._p); par._p.addnext(new)
+                np = docx.text.paragraph.Paragraph(new, par._parent); set_tf_doc(np, e["text"])
+                if e.get("style"): np.style = d.styles[e["style"]]
+                log.append("inserted after p%s" % e["index"])
+            elif op == "append": d.add_paragraph(e["text"], style=e.get("style")); log.append("appended")
+            elif op == "delete_paragraph": el = P(e["index"])._p; el.getparent().remove(el); log.append("deleted p%s" % e["index"])
+            elif op == "set_cell":
+                c = d.tables[int(e["table"])].cell(int(e["row"]), int(e["col"])); set_tf_doc(c.paragraphs[0], e["text"])
+                for extra in c.paragraphs[1:]: extra._p.getparent().remove(extra._p)
+                log.append("table %s cell set" % e["table"])
+            else: die("unknown docx op %r" % op)
+        save = d.save
+    elif ext in ("xlsx", "xlsm"):
+        import openpyxl
+        wb = openpyxl.load_workbook(path, keep_vba=ext == "xlsm"); W = lambda n: wb[n] if n else wb.active
+        for e in edits:
+            op = e.get("op")
+            if op == "set_cell": W(e.get("sheet"))[e["cell"]] = e["value"]; log.append("%s set" % e["cell"])
+            elif op == "append_row": W(e.get("sheet")).append(e["values"]); log.append("row appended")
+            elif op == "replace":
+                n = 0
+                for ws in wb.worksheets:
+                    for row in ws.iter_rows():
+                        for c in row:
+                            if isinstance(c.value, str) and e["find"] in c.value: c.value = c.value.replace(e["find"], e["with"]); n += 1
+                log.append("replace %r: %d" % (e["find"], n))
+            else: die("unknown xlsx op %r" % op)
+        save = wb.save
+    else: die("edit supports .pptx .docx .xlsx")
+    base, x = os.path.splitext(path); base = re.sub(r" \(Jr \d+\)$", "", base); i = 1
+    while os.path.exists("%s (Jr %d)%s" % (base, i, x)): i += 1
+    out = "%s (Jr %d)%s" % (base, i, x); save(out)
+    print("\n".join(log)); print("SAVED: " + out)
+
+
+def set_tf_doc(par, text):
+    if par.runs:
+        par.runs[0].text = text
+        for r in par.runs[1:]: r.text = ""
+    else: par.add_run(text)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)
+    if a[0] == "fetch" and len(a) == 2: fetch(a[1])
+    elif a[0] == "read" and len(a) == 2: read(in_workspace(a[1]))
+    elif a[0] == "edit" and len(a) == 3: edit(in_workspace(a[1]), in_workspace(a[2]))
+    else: print(__doc__); sys.exit(2)
