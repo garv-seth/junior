@@ -244,7 +244,9 @@ def usage():
     # Speed is not reported: nothing here measures it yet (TODO: measure tokens/s from transcript timings).
     return {"context": {"used": cur.get("totalTokens") or 0, "max": cur.get("contextTokens") or int(CF.get("model.context_max") or 262144), "thread": cur.get("key", "").replace(SKEY, "")},
             "compact": {"on": True, "keep": 24000}, "model": {"name": str(CF.get("model.display_name") or ""), "tps": None, "cost": "$0, runs on your Mac"},
-            "sessions": len(ss), "week": [{"d": "tokens", "v": sum(x.get("totalTokens") or 0 for x in ss)}]}
+            # Count only this app's threads (supervisor retries roll up into their thread), not other agents or CLI tests.
+            "sessions": len({re.sub(r"-(r|deep)[0-9a-z]+$", "", x["key"]) for x in mine}),
+            "week": [{"d": "tokens", "v": sum(x.get("totalTokens") or 0 for x in mine)}]}
 def slug(n): return re.sub(r"[^a-z0-9-]+", "-", n.lower()).strip("-")[:40]
 def create_skill(name, desc, body):
     sl = slug(name)

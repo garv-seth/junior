@@ -61,10 +61,10 @@ What you need before you start:
 |---|---|
 | Mac | Apple silicon, 32 GB of memory or more (64 GB recommended; our numbers come from an M5 Pro with 64 GB) |
 | Free disk | about 60 GB |
-| Model download | about 35 GB for the Q4_K_M build we measured. Other builds of Qwen4 35B-A3B are roughly 20 to 35 GB; `ollama list` shows the size after you pull. |
+| Model download | about 35 GB for the Q4_K_M build we measured. The default tag is `qwen4:35b-a3b`; other builds are roughly 20 to 35 GB, and `ollama list` shows the size after you pull. |
 | Python | 3.10 or newer (the `python3` that ships with macOS is older) |
 | Node.js | for the OpenClaw CLI |
-| [Ollama](https://ollama.com) | runs the model |
+| [Ollama](https://ollama.com) 0.40.22 or newer | runs the model (`qwen4:35b-a3b` needs at least this version; the installer checks) |
 | [OpenClaw](https://docs.openclaw.ai) CLI | the agent runtime |
 | [Tailscale](https://tailscale.com) | on the Mac and on your phone, signed in to the same tailnet |
 

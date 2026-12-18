@@ -21,7 +21,7 @@ DEFAULTS = {
     "agent": {"id": "junior"},
     "openclaw": {"home": "~/.openclaw", "bin": "openclaw"},
     "model": {
-        # TODO: confirm the exact public Ollama tag for stock Qwen4 35B-A3B.
+        # Public Ollama tag; needs Ollama 0.40.22 or newer.
         "verify": "qwen4:35b-a3b",
         "display_name": "Qwen4 35B-A3B (local, via Ollama)",
         "context_max": 262144,
@@ -176,6 +176,9 @@ def render_copy(src):
     import secrets, re as _re
     s = open(src, encoding="utf-8", errors="replace").read()
     meta = '<meta http-equiv="Content-Security-Policy" content="%s">' % RENDER_CSP
+    # Exports must capture the finished frame, never a slide mid fade-in.
+    meta += ('<style>*,*::before,*::after{transition:none!important;animation-duration:0s!important;'
+             'animation-delay:0s!important;animation-iteration-count:1!important}</style>')
     m = _re.search(r"<head[^>]*>", s, _re.I)
     s = (s[:m.end()] + meta + s[m.end():]) if m else ("<head>" + meta + "</head>" + s)
     out = os.path.join(os.path.dirname(src), ".jr-render-%s.html" % secrets.token_hex(6))

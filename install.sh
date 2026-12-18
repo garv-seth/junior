@@ -15,7 +15,8 @@ JUNIOR_HOME="${JUNIOR_HOME:-$HOME/.junior}"
 VENV="$REPO/.venv"
 LABEL="local.junior.app"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-MODEL_DEFAULT="qwen4:35b-a3b"   # TODO: confirm the exact public Ollama tag for stock Qwen4 35B-A3B
+MODEL_DEFAULT="qwen4:35b-a3b"   # public Ollama tag; needs Ollama 0.40.22 or newer
+OLLAMA_MIN="0.40.22"
 PORT=18791
 DRY=0; SERVICE=0; GUARD=0; YES=0; SKIP_ARCH=0
 for a in "$@"; do
@@ -60,7 +61,13 @@ if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)'; th
 echo "   python: $("$PY" -V 2>&1) at $PY"
 have brew && echo "   Homebrew: found (optional)" || echo "   Homebrew: not found (optional; makes installing the tools below easier: https://brew.sh)"
 MISSING=0
-if have ollama; then echo "   Ollama: $(ollama --version 2>/dev/null | head -1)"; else warn "Ollama not found. Install it from https://ollama.com (or brew install ollama). It runs the local model."; MISSING=1; fi
+if have ollama; then
+  OV="$(ollama --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)"
+  echo "   Ollama: ${OV:-unknown}"
+  if [ -n "$OV" ] && [ "$(printf '%s\n%s\n' "$OLLAMA_MIN" "$OV" | sort -V | head -1)" != "$OLLAMA_MIN" ]; then
+    warn "Ollama $OV is too old for $MODEL_DEFAULT. Update to $OLLAMA_MIN or newer (Ollama menu > Check for updates, or brew upgrade ollama)."; MISSING=1
+  fi
+else warn "Ollama not found. Install it from https://ollama.com (or brew install ollama). It runs the local model."; MISSING=1; fi
 if have openclaw; then echo "   OpenClaw: $(openclaw --version 2>/dev/null | head -1)"; else warn "OpenClaw CLI not found. Junior's agent runtime; it needs Node.js. See the OpenClaw docs (https://docs.openclaw.ai)."; MISSING=1; fi
 if have tailscale; then echo "   Tailscale: found"; else warn "Tailscale not found. Install it from https://tailscale.com/download to reach Junior from your phone (tailnet only)."; MISSING=1; fi
 have rclone && echo "   rclone: found (optional, Drive connector)" || echo "   rclone: not found (optional, only for the OneDrive / Google Drive connector)"
@@ -180,12 +187,17 @@ else
   echo "     JUNIOR_HOME=$JUNIOR_HOME $VENV/bin/python $REPO/app/server.py"
 fi
 
+if [ -f "$CONF" ]; then
+  CPORT="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("server",{}).get("port",""))' "$CONF" 2>/dev/null || true)"
+  [ -n "$CPORT" ] && PORT="$CPORT"
+fi
+
 # ---------------------------------------------------------------- 10. what is left for you
 say "Next steps (manual, on purpose)"
 cat <<EOF
    1. Create the agent in OpenClaw with the workspace above (check the flags with: openclaw agents add --help):
         openclaw agents add junior --workspace "$WS"
-      and point it at the local model $MODEL_DEFAULT (TODO: OpenClaw's model id syntax for Ollama models).
+      and set its model to ollama/$MODEL_DEFAULT (OpenClaw's id for an Ollama model is ollama/<tag>).
    2. Allow Junior's commands in OpenClaw's exec allowlist BY REAL PATH (it matches realpath, not symlinks):
         $JUNIOR_HOME/bin/{brief,jr-ask,jr-suggest,jr-office,jr-drive}
       and put $JUNIOR_HOME/bin on the agent's PATH.

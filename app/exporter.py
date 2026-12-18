@@ -130,7 +130,7 @@ def pptx_export(d, out):
         pg = tb(s, W - Inches(1.9), H - Inches(0.6), Inches(1), Inches(0.4)); pg.paragraphs[0].alignment = PP_ALIGN.RIGHT
         runs(pg.paragraphs[0], "%d / %d" % (i + 1, len(d["slides"])), 10, mu)
         if sl.get("notes"): s.notes_slide.notes_text_frame.text = sl["notes"]
-    p.core_properties.title = d.get("title", ""); p.core_properties.author = "Jr"
+    p.core_properties.title = d.get("title", ""); p.core_properties.author = "Junior"; p.core_properties.last_modified_by = "Junior"
     p.save(out)
 
 
@@ -214,7 +214,7 @@ def docx_export(content, title, out):
     import docx
     from docx.shared import Pt
     d = docx.Document(); st = d.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(11)
-    H2D(d).feed(content); d.core_properties.title = title; d.core_properties.author = "Jr"; d.save(out)
+    H2D(d).feed(content); d.core_properties.title = title; d.core_properties.author = "Junior"; d.core_properties.last_modified_by = "Junior"; d.save(out)
 
 
 def md_export(content, out):
